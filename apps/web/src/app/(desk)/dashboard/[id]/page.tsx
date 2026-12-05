@@ -1,15 +1,24 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Joseph Allan Kamara
 'use client';
 
-import { Award, BookOpenText, BrainCircuit, Calculator, ChevronDown, Compass, History, Images, Joystick, Layers, MessagesSquare, MousePointerClick, PanelLeftClose, PanelLeftOpen, Route, ScrollText, Settings2, Sparkles, Tags, Timer, TrendingUp, Wrench, type LucideIcon } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { Award, BookOpenText, BrainCircuit, Calculator, ChevronDown, Compass, History, Images, Joystick, Layers, ListChecks, MessagesSquare, MousePointerClick, PanelLeftClose, PanelLeftOpen, Route, ScrollText, Settings2, Siren, Tags, Timer, TrendingUp, Wrench, type LucideIcon } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import LabPage from '@/app/(desk)/lab/page';
+import SettingsPage from '@/app/(desk)/settings/page';
+import SkillsPage from '@/app/(desk)/skills/page';
 import { CertStrip } from '@/components/cert/CertStrip';
 import { dashAccent, sectionOf, SIDE_ITEMS, useDashItem, type DashSection } from '@/components/cert/DashboardSide';
+import { GamesView } from '@/components/games/GamesView';
+import { Flashcards, TimedExam } from '@/components/learn/Exams';
+import { LessonLibrary, LessonReader } from '@/components/learn/Lessons';
+import { Interview, LabDrills, Practice, Subnetting } from '@/components/learn/Practice';
+import { ScenarioQuestions } from '@/components/learn/ScenarioQuestions';
+import { CertificationBooks } from '@/components/learn/CertificationBooks';
+import { TopicPlayground } from '@/components/learn/Topics';
+import { TracksView } from '@/components/learn/Tracks';
+import { VisualsView } from '@/components/learn/Visuals';
+import { ScenarioLibrary } from '@/components/scenarios/ScenarioLibrary';
 import { cx, EmptyState } from '@/components/ui';
-import { LabProjectContext } from '@/components/lab/projectContext';
 import { ToolDialog, TOOLS, toolsFor, type ToolId } from '@/components/learn/StudyTools';
 import { allGames } from '@/content';
 import { certById, certTopics, CERTS, dashboardById, type Cert } from '@/content/certs';
@@ -17,31 +26,6 @@ import type { Track } from '@/learn/api';
 import type { TeachLevel, Topic } from '@/content/topics';
 import { useUi } from '@/state/ui';
 import { setTeachingLevel, useLearningPreferences } from '@/state/learning';
-
-// Keep the dashboard's first screen light. Large lab, learning, and scenario tools are loaded
-// only when the learner opens that section, then remain cached by the browser.
-const SectionLoading = () => <div className="grid min-h-32 place-items-center text-[13px] text-muted" role="status">Loading section…</div>;
-const LabPage = dynamic(() => import('@/app/(desk)/lab/page'), { loading: SectionLoading });
-const SettingsPage = dynamic(() => import('@/app/(desk)/settings/page'), { loading: SectionLoading });
-const SkillsPage = dynamic(() => import('@/app/(desk)/skills/page'), { loading: SectionLoading });
-const GamesView = dynamic(() => import('@/components/games/GamesView').then((module) => module.GamesView), { loading: SectionLoading });
-const Flashcards = dynamic(() => import('@/components/learn/Exams').then((module) => module.Flashcards), { loading: SectionLoading });
-const ExamStudio = dynamic(() => import('@/components/learn/ExamStudio').then((module) => module.ExamStudio), { loading: SectionLoading });
-const LessonStudio = dynamic(() => import('@/components/learn/Lessons').then((module) => module.LessonStudio), { loading: SectionLoading });
-const LessonReader = dynamic(() => import('@/components/learn/Lessons').then((module) => module.LessonReader), { loading: SectionLoading });
-const FlashDeck = dynamic(() => import('@/components/learn/FlashDeck').then((module) => module.FlashDeck), { loading: SectionLoading });
-const CCNABook = dynamic(() => import('@/components/learn/CCNABook').then((module) => module.CCNABook), { loading: SectionLoading });
-const BookTopicPicker = dynamic(() => import('@/components/learn/CCNABook').then((module) => module.BookTopicPicker), { ssr: false });
-const Interview = dynamic(() => import('@/components/learn/Practice').then((module) => module.Interview), { loading: SectionLoading });
-const Practice = dynamic(() => import('@/components/learn/Practice').then((module) => module.Practice), { loading: SectionLoading });
-const Subnetting = dynamic(() => import('@/components/learn/Practice').then((module) => module.Subnetting), { loading: SectionLoading });
-const ScenarioQuestions = dynamic(() => import('@/components/learn/ScenarioQuestions').then((module) => module.ScenarioQuestions), { loading: SectionLoading });
-const AITutor = dynamic(() => import('@/components/learn/AITutor').then((module) => module.AITutor), { loading: SectionLoading });
-const TopicPlayground = dynamic(() => import('@/components/learn/Topics').then((module) => module.TopicPlayground), { loading: SectionLoading });
-const TracksView = dynamic(() => import('@/components/learn/Tracks').then((module) => module.TracksView), { loading: SectionLoading });
-const ImageStudy = dynamic(() => import('@/components/learn/ImageStudy').then((module) => module.ImageStudy), { loading: SectionLoading });
-const TutorDock = dynamic(() => import('@/components/tutor/TutorDock').then((module) => module.TutorDock), { ssr: false });
-const VisualsView = dynamic(() => import('@/components/learn/Visuals').then((module) => module.VisualsView), { loading: SectionLoading });
 
 type Part = { key: string; label: string; hint?: string; icon: LucideIcon; hue: string };
 
@@ -56,7 +40,6 @@ const LEARN_PARTS: Part[] = [
   { key: 'scenario-questions', label: 'Scenario questions', hint: 'Real tickets: cause, fix, escalate', icon: ScrollText, hue: HUE.real },
   { key: 'interview', label: 'Interview mode', hint: 'Answer out loud, get feedback', icon: MessagesSquare, hue: HUE.talk },
   { key: 'ai', label: 'AI practice questions', hint: 'Fresh questions on weak spots', icon: BrainCircuit, hue: HUE.ai },
-  { key: 'ai-tutor', label: 'AI Tutor', hint: 'Ask about this topic', icon: Sparkles, hue: HUE.ai },
   { key: 'subnetting', label: 'Subnetting drills', hint: 'Quick address maths', icon: Calculator, hue: HUE.math },
   { key: 'tracks', label: 'Tracks', hint: 'Step-by-step study path', icon: Route, hue: HUE.path },
   { key: 'lessons', label: 'Interactive lessons', hint: 'Guided walk-throughs', icon: Compass, hue: HUE.read },
@@ -68,9 +51,17 @@ const MODES: { key: TeachLevel; label: string; hint: string }[] = [
   { key: 'technical', label: 'Technical / Expert', hint: 'Expert terms, commands, design choices, and edge cases' },
 ];
 
+/** Scenario library filter that suits each dashboard (the library's tags combine with AND). */
+const SCENARIO_TAGS: Record<string, string[]> = { networking: ['ccna'], security: ['security-plus'], soc: ['soc'], 'it-support': ['it-support'] };
+
 /** The parts listed in the side panel for each section. Labs has its own panel (devices and cables). */
 function partsFor(section: DashSection, focus: Cert): Part[] {
   if (section === 'learn') return LEARN_PARTS;
+  if (section === 'scenario-lab')
+    return [
+      { key: 'faults', label: 'Fault scenarios', hint: 'Inject a fault, fix it, debrief', icon: Siren, hue: HUE.real },
+      { key: 'drills', label: 'Guided lab drills', hint: 'Workbooks and troubleshooting', icon: ListChecks, hue: HUE.path },
+    ];
   if (section === 'games') {
     const games = allGames().filter((g) => focus.games.includes(g.id));
     return [{ key: 'all', label: 'All games', hint: `${games.length} for this area`, icon: Joystick, hue: HUE.play }, ...games.map((g) => ({ key: g.id, label: g.title, hint: `${g.cases.length} tickets`, icon: Joystick, hue: HUE.play }))];
@@ -91,8 +82,6 @@ export default function DashboardPage() {
   const focus = certById(id);
   const { item, setItem } = useDashItem();
   const [panel, setPanel] = useState(true);
-  // Once a part is chosen the side panel folds away; the section button in the toolbar drops the list down on hover.
-  const [panelPinned, setPanelPinned] = useState(false);
   const [topicId, setTopicId] = useState<string>('');
   const [topicQuery, setTopicQuery] = useState('');
   const [topicPickerOpen, setTopicPickerOpen] = useState(false);
@@ -123,7 +112,7 @@ export default function DashboardPage() {
     if (dash && useUi.getState().certId !== dash.id) useUi.getState().setCert(dash.id);
     const p = new URLSearchParams(window.location.search);
     const it = p.get('item');
-    const moved: Record<string, string> = { exam: 'learn/exam', flashcards: 'learn/flashcards', scenarios: 'labs', 'learn/drills': 'labs', 'scenario-lab': 'labs', 'scenario-lab/arena': 'labs', 'scenario-lab/faults': 'labs', 'scenario-lab/drills': 'labs' };
+    const moved: Record<string, string> = { exam: 'learn/exam', flashcards: 'learn/flashcards', scenarios: 'scenario-lab', 'learn/drills': 'scenario-lab/drills' };
     useDashItem.setState({ item: !it || it.startsWith('topic:') ? null : (moved[it] ?? it) });
     setTopicId(p.get('topic') ?? '');
     if (window.innerWidth < 768) setPanel(false);
@@ -147,16 +136,6 @@ export default function DashboardPage() {
   const section = sectionOf(item);
   const parts = section ? partsFor(section, focus) : [];
   const part = item?.split('/').slice(1).join('/') || parts[0]?.key;
-  const hasPart = !!item?.includes('/');
-  const showPanel = hasPart ? panelPinned : panel;
-  // The complete CCNA book is the Networking dashboard's Learn by topic experience.
-  // Keep other Learn tools available as their own side-panel destinations.
-  const useCcnabookAsTopics = (dash.id === 'networking' || dash.id === 'ccna') && section === 'learn' && part === 'topics';
-  const isCcna = dash.id === 'networking' || dash.id === 'ccna';
-  // Pages with their own contents sidebar, or that never use a topic, hide the toolbar topic search.
-  const ownNav = section === 'learn' && ((isCcna && ['flashcards', 'images', 'scenario-questions'].includes(part ?? '')) || ['exam', 'interview', 'ai', 'subnetting', 'tracks', 'lessons'].includes(part ?? ''));
-  // Beginner / Technical only changes Learn by topic and the AI Tutor. Interview has its own level.
-  const showMode = section === 'learn' && ['topics', 'ai-tutor'].includes(part ?? '') || (section === 'learn' && !isCcna && ['images', 'scenario-questions'].includes(part ?? ''));
   const open = (s: DashSection, p?: string) => setItem(p ? `${s}/${p}` : s);
   const pickTopic = (t: string) => {
     setTopicId(t);
@@ -206,21 +185,6 @@ export default function DashboardPage() {
       </div>
     );
 
-  // Projects is the same designer as Labs, as a blank personal workspace saved per dashboard.
-  if (section === 'projects')
-    return (
-      <div className="h-full" data-testid={`dashboard-${dash.id}`}>
-        <h1 className="sr-only" data-testid="dashboard-title">
-          {dash.title}
-        </h1>
-        <div className="h-full" data-testid="playground-projects">
-          <LabProjectContext.Provider value={dash.id}>
-            <LabPage key={`project-${dash.id}`} />
-          </LabProjectContext.Provider>
-        </div>
-      </div>
-    );
-
   const sectionMeta = SIDE_ITEMS.find((s) => s.item === section);
   const lastLabel = last ? `${SIDE_ITEMS.find((s) => s.item === sectionOf(last))?.label ?? ''}${last.includes('/') ? `: ${partsFor(sectionOf(last)!, focus).find((p) => p.key === last.split('/').slice(1).join('/'))?.label ?? ''}` : ''}` : '';
   return (
@@ -229,37 +193,22 @@ export default function DashboardPage() {
         {dash.title}
       </h1>
       <ToolDialog tool={tool} topic={topic} mode={mode} onClose={() => setTool(null)} />
-      {section === 'learn' && <TutorDock />}
       <DashToolbar>
         {section && parts.length > 0 && (
-          <TB label={showPanel ? 'Hide side panel' : 'Show side panel'} onClick={() => (hasPart ? setPanelPinned(!panelPinned) : setPanel(!panel))} testid="dash-panel-toggle">
-            {showPanel ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+          <TB label={panel ? 'Hide side panel' : 'Show side panel'} onClick={() => setPanel(!panel)} testid="dash-panel-toggle">
+            {panel ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
           </TB>
         )}
         {sectionMeta && (
-          <SectionMenu
-            icon={sectionMeta.icon}
-            label={sectionMeta.label}
-            accent={accent}
-            parts={parts}
-            current={hasPart ? part : undefined}
-            onPick={(k) => {
-              setLesson(null);
-              setTopicPickerOpen(false);
-              setTopicQuery('');
-              setPanelPinned(false);
-              open(section!, k);
-            }}
-          />
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium text-white shadow-sm" style={{ background: accent }} data-testid="dash-toolbar-section">
+            <sectionMeta.icon className="size-4" strokeWidth={2.25} /> {sectionMeta.label}
+          </span>
         )}
         {section === 'learn' && (
           <>
-            {!useCcnabookAsTopics && <>
-              <TopicTools topic={topic} tools={toolsFor(dash.id)} onPick={setTool} />
-              <Sep />
-            </>}
+            {dash.id !== 'networking' && <><TopicTools topic={topic} tools={toolsFor(dash.id)} onPick={setTool} /><Sep /></>}
             <div className="flex flex-wrap items-center gap-1.5" data-testid="dash-topic-mode">
-            {!useCcnabookAsTopics && !ownNav && <div className="relative" data-testid="dash-topic-picker">
+            {dash.id !== 'networking' && <div className="relative" data-testid="dash-topic-picker">
               <Tags className="pointer-events-none absolute top-2 left-2 z-10 size-3.5 text-faint" aria-hidden />
               <input
                 type="search"
@@ -290,9 +239,7 @@ export default function DashboardPage() {
                 </div>
               )}
             </div>}
-            {useCcnabookAsTopics && <BookTopicPicker />}
-            {/* Flashcards rate themselves (Again to Easy), so the Beginner / Technical switch is hidden there. */}
-            <div className={cx('flex items-center gap-1', !showMode && 'hidden')} role="radiogroup" aria-label="Learning mode" data-testid="dash-mode">
+            <div className="flex items-center gap-1" role="radiogroup" aria-label="Learning mode" data-testid="dash-mode">
               <span className="hidden pr-0.5 text-[11.5px] text-faint lg:inline">Mode</span>
               <div className="flex rounded-[6px] border border-line-strong p-0.5">
                 {MODES.map((m) => (
@@ -310,7 +257,7 @@ export default function DashboardPage() {
         </span>
       </DashToolbar>
       <div className="flex min-h-0 flex-1 max-md:flex-col">
-        {section && showPanel && parts.length > 0 && (
+        {section && panel && parts.length > 0 && (
           <aside className="shrink-0 border-line bg-pane max-md:border-b md:w-[240px] md:overflow-auto md:border-r" aria-label={`${sectionMeta?.label} parts`} data-testid="dash-panel">
             <p className="px-3 pt-3 pb-1.5 text-[12px] font-semibold max-md:hidden">{sectionMeta?.label}</p>
             <ul className="flex gap-1 overflow-x-auto p-2 md:flex-col md:gap-0.5 md:overflow-visible md:pt-0">
@@ -321,8 +268,6 @@ export default function DashboardPage() {
                     <button
                       onClick={() => {
                         setLesson(null);
-                        setTopicPickerOpen(false);
-                        setTopicQuery('');
                         open(section, p.key);
                       }}
                       aria-current={on ? 'page' : undefined}
@@ -359,9 +304,10 @@ export default function DashboardPage() {
           )}
           {section === 'learn' && (
             <div className="p-4" data-testid="playground-learn">
-              {part === 'topics' && (useCcnabookAsTopics ? <CCNABook /> :
+              {dash.id === 'networking' && ['topics','exam','flashcards','scenario-questions','interview','ai'].includes(part ?? '') && <CertificationBooks part={part ?? 'topics'} mode={mode} onMode={setMode} />}
+              {part === 'topics' && dash.id !== 'networking' &&
                 (lesson ? (
-                  <LessonReader key={lesson} lessonId={lesson} onClose={() => setLesson(null)} showBack />
+                  <LessonReader key={lesson} lessonId={lesson} onClose={() => setLesson(null)} />
                 ) : topic ? (
                   <TopicPlayground key={topic.id} topicId={topic.id} list={topics} scopeLabel={dash.short} level={mode} onTopic={pickTopic} onOpenLesson={(l) => setLesson(l)} />
                 ) : (
@@ -371,47 +317,25 @@ export default function DashboardPage() {
                       <p className="text-[14px]">Choose a topic from the drop-down at the top to start learning.</p>
                     </div>
                   </div>
-                )))}
-              {part === 'images' && (isCcna ? <ImageStudy /> : <VisualsView onTopic={pickTopic} scope={topics} topicId={topicId} />)}
-              {part === 'exam' && (
+                ))}
+              {part === 'images' && <VisualsView onTopic={pickTopic} scope={topics} topicId={topicId} />}
+              {part === 'exam' && dash.id !== 'networking' && (
                 <div data-testid="playground-exam">
-                  <ExamStudio key={scope ?? 'all'} scope={scope} onStudy={studyTopic} />
+                  <TimedExam key={scope ?? 'all'} scope={scope} onStudy={studyTopic} />
                 </div>
               )}
-              {part === 'flashcards' && (
+              {part === 'flashcards' && dash.id !== 'networking' && (
                 <div data-testid="playground-flashcards">
-                  {dash.id === 'networking' || dash.id === 'ccna' ? <FlashDeck /> : <Flashcards key={scope ?? 'all'} scope={scope} />}
+                  <Flashcards key={scope ?? 'all'} scope={scope} />
                 </div>
               )}
-              {part === 'scenario-questions' && (
+              {part === 'scenario-questions' && dash.id !== 'networking' && (
                 <div data-testid="playground-scenario-questions">
-                  <ScenarioQuestions key={topicId} gameIds={focus.games} topic={topic} ccnaFocus={dash.id === 'networking'} />
+                  <ScenarioQuestions key={topicId} gameIds={focus.games} topic={topic} />
                 </div>
               )}
-              {part === 'interview' && <Interview key={mode} initialLevel={mode === 'simple' ? 'entry' : 'senior'} />}
-              {part === 'ai' && <Practice key={focus.aiTrack} initialTrack={focus.aiTrack as Track | undefined} />}
-              {part === 'ai-tutor' && (
-                <div className="grid min-h-[70vh] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.72fr)]" data-testid="ai-tutor-workspace">
-                  <div className="min-w-0 rounded-xl border border-line bg-pane p-4 sm:p-5" data-testid="ai-tutor-reading-page">
-                    {topic ? (
-                      <TopicPlayground key={topic.id} topicId={topic.id} list={topics} scopeLabel={dash.short} level={mode} onTopic={pickTopic} onOpenLesson={(l) => setLesson(l)} />
-                    ) : (
-                      <div className="grid min-h-[55vh] place-items-center text-center text-muted">
-                        <div><Tags className="mx-auto mb-2 size-8 opacity-50" /><p className="text-[14px]">Choose a topic from the picker above to read alongside the tutor.</p></div>
-                      </div>
-                    )}
-                  </div>
-                  <AITutor
-                    key={focus.id}
-                    bookId={focus.id}
-                    bookTitle={focus.name}
-                    topic={topic}
-                    mode={mode}
-                    topics={topics}
-                    onTopic={pickTopic}
-                  />
-                </div>
-              )}
+              {part === 'interview' && dash.id !== 'networking' && <Interview key={mode} initialLevel={mode === 'simple' ? 'entry' : 'senior'} />}
+              {part === 'ai' && dash.id !== 'networking' && <Practice key={focus.aiTrack} initialTrack={focus.aiTrack as Track | undefined} />}
               {part === 'subnetting' && <Subnetting />}
               {part === 'tracks' && (
                 <TracksView
@@ -422,7 +346,22 @@ export default function DashboardPage() {
                   onPractice={() => open('learn', 'ai')}
                 />
               )}
-              {part === 'lessons' && <LessonStudio lesson={lesson} onOpen={(l) => setLesson(l)} />}
+              {part === 'lessons' && (lesson ? <LessonReader key={lesson} lessonId={lesson} onClose={() => setLesson(null)} /> : <LessonLibrary onOpen={(l) => setLesson(l)} />)}
+            </div>
+          )}
+          {section === 'learn' && dash.id !== 'networking' && (
+            <footer className="border-t border-line px-4 py-2 text-[10px] text-muted">
+              Not affiliated with, endorsed by, or sponsored by Cisco Systems or CompTIA. CCNA, CCNP and CCST are trademarks of Cisco. Network+ is a trademark of CompTIA.
+            </footer>
+          )}
+          {section === 'scenario-lab' && (
+            <div data-testid="playground-scenario-lab">
+              {part === 'faults' && <ScenarioLibrary key={dash.id} initialTags={SCENARIO_TAGS[dash.id]} />}
+              {part === 'drills' && (
+                <div className="p-4">
+                  <LabDrills />
+                </div>
+              )}
             </div>
           )}
           {section === 'games' && (
@@ -445,74 +384,12 @@ export default function DashboardPage() {
               <SettingsPage />
             </div>
           )}
-          {section === 'career' && (
+          {(section === 'projects' || section === 'career') && (
             <div className="p-4" data-testid={`playground-${section}`}>
               <EmptyState title={sectionMeta!.label} body={`The ${dash.title} ${sectionMeta!.label.toLowerCase()} space is reserved and will be designed next.`} />
             </div>
           )}
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** The section button in the toolbar. Hover it and its parts drop down one after another. */
-function SectionMenu({ icon: Icon, label, accent, parts, current, onPick }: { icon: LucideIcon; label: string; accent: string; parts: Part[]; current?: string; onPick: (key: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const t = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const enter = () => {
-    clearTimeout(t.current);
-    t.current = setTimeout(() => setOpen(true), 70);
-  };
-  const leave = () => {
-    clearTimeout(t.current);
-    t.current = setTimeout(() => setOpen(false), 220);
-  };
-  const cur = parts.find((p) => p.key === current);
-  return (
-    <div className="relative flex items-center" onMouseEnter={enter} onMouseLeave={leave} onFocus={() => setOpen(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)} data-testid="dash-section-menu">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} className="inline-flex h-8 items-center gap-1.5 rounded-[6px] pr-2 text-[12.5px] font-medium text-white shadow-sm" style={{ background: accent }}>
-        <span className="inline-flex items-center gap-1.5 pl-2.5" data-testid="dash-toolbar-section">
-          <Icon className="size-4" strokeWidth={2.25} />
-          {label}
-        </span>
-        <ChevronDown className={cx('size-3.5 transition-transform duration-300', open && 'rotate-180')} aria-hidden />
-      </button>
-      {cur && (
-        <span className="mr-3 ml-2 inline-flex items-center gap-1.5 text-[12.5px] text-muted" data-testid="dash-current-part">
-          <span className="text-faint">›</span>
-          <cur.icon className="size-3.5" style={{ color: cur.hue }} aria-hidden />
-          <span className="text-text">{cur.label}</span>
-        </span>
-      )}
-      <div role="menu" aria-label={`${label} parts`} className="drop-menu absolute top-full left-0 z-50 pt-2" data-open={open || undefined} data-testid="dash-section-dropdown">
-        <ul className="w-[280px] rounded-xl border border-line-strong bg-pane/95 p-1.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,.6)] backdrop-blur-xl">
-          {parts.map((p, i) => {
-            const on = p.key === current;
-            return (
-              <li key={p.key} style={{ '--i': i } as React.CSSProperties}>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false);
-                    onPick(p.key);
-                  }}
-                  className={cx('group flex w-full items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left transition-colors', on ? 'bg-pane-2 ring-1 ring-line-strong' : 'hover:bg-pane-2/70')}
-                  data-testid={`drop-part-${p.key}`}
-                >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] transition-transform duration-200 group-hover:scale-110" style={{ background: `color-mix(in srgb, ${p.hue} ${on ? 30 : 16}%, transparent)`, color: p.hue }} aria-hidden>
-                    <p.icon className="size-4" strokeWidth={2} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className={cx('block text-[13px] leading-tight', on ? 'font-medium text-text' : 'text-muted group-hover:text-text')}>{p.label}</span>
-                    {p.hint && <span className="block text-[11px] leading-tight text-faint">{p.hint}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
       </div>
     </div>
   );
